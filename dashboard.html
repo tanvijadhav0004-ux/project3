@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard - Employee Management</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand navbar-dark bg-dark">
+      <div class="container">
+        <a class="navbar-brand" href="/">Employee Manager</a>
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="/">Employees</a></li>
+          <li class="nav-item">
+            <a class="nav-link active" href="/dashboard">Dashboard</a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <h2 class="mb-4">Analytics Dashboard</h2>
+
+      {% if has_data %}
+
+      <!-- KPI cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Total Employees</div>
+              <div class="fs-3 fw-bold">{{ total }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Departments</div>
+              <div class="fs-3 fw-bold">{{ dept_total }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Total Payroll</div>
+              <div class="fs-3 fw-bold">{{ payroll_text }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <div class="text-muted small">Average Salary</div>
+              <div class="fs-3 fw-bold">{{ avg_text }}</div>
+              <div class="text-muted small">Highest: {{ max_text }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <h5 class="card-title">Employees by Department</h5>
+              <canvas id="deptChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <h5 class="card-title">Average Salary by Department</h5>
+              <canvas id="avgSalaryChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <h5 class="card-title">Salary Distribution</h5>
+              <canvas id="rangeChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-body">
+              <h5 class="card-title">Top Positions</h5>
+              <canvas id="posChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% else %}
+      <div class="alert alert-info">
+        No employee data yet.
+        <a href="/" class="alert-link">Add some employees</a> to see analytics.
+      </div>
+      {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    {% if has_data %}
+    <script>
+      var deptLabels = {{ dept_labels|tojson }};
+      var deptCounts = {{ dept_counts|tojson }};
+      var deptAvgSalary = {{ dept_avg_salary|tojson }};
+      var posLabels = {{ pos_labels|tojson }};
+      var posCounts = {{ pos_counts|tojson }};
+      var rangeLabels = {{ range_labels|tojson }};
+      var rangeCounts = {{ range_counts|tojson }};
+
+      var palette = [
+          "#0d6efd", "#198754", "#ffc107", "#dc3545", "#6f42c1",
+          "#fd7e14", "#20c997", "#0dcaf0", "#6c757d", "#d63384"
+      ];
+
+      function colors(n) {
+          var out = [];
+          for (var i = 0; i < n; i++) {
+              out.push(palette[i % palette.length]);
+          }
+          return out;
+      }
+
+      var integerAxis = {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+      };
+
+      // Employees by department (doughnut)
+      new Chart(document.getElementById("deptChart"), {
+          type: "doughnut",
+          data: {
+              labels: deptLabels,
+              datasets: [{ data: deptCounts, backgroundColor: colors(deptLabels.length) }]
+          },
+          options: { plugins: { legend: { position: "bottom" } } }
+      });
+
+      // Average salary by department (bar)
+      new Chart(document.getElementById("avgSalaryChart"), {
+          type: "bar",
+          data: {
+              labels: deptLabels,
+              datasets: [{
+                  label: "Average salary",
+                  data: deptAvgSalary,
+                  backgroundColor: colors(deptLabels.length)
+              }]
+          },
+          options: {
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true } }
+          }
+      });
+
+      // Salary distribution (bar)
+      new Chart(document.getElementById("rangeChart"), {
+          type: "bar",
+          data: {
+              labels: rangeLabels,
+              datasets: [{
+                  label: "Employees",
+                  data: rangeCounts,
+                  backgroundColor: "#0d6efd"
+              }]
+          },
+          options: {
+              plugins: { legend: { display: false } },
+              scales: { y: integerAxis }
+          }
+      });
+
+      // Top positions (horizontal bar)
+      new Chart(document.getElementById("posChart"), {
+          type: "bar",
+          data: {
+              labels: posLabels,
+              datasets: [{
+                  label: "Employees",
+                  data: posCounts,
+                  backgroundColor: "#198754"
+              }]
+          },
+          options: {
+              indexAxis: "y",
+              plugins: { legend: { display: false } },
+              scales: { x: integerAxis }
+          }
+      });
+    </script>
+    {% endif %}
+  </body>
+</html>

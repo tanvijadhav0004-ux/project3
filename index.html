@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Employee Management</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand navbar-dark bg-dark">
+      <div class="container">
+        <a class="navbar-brand" href="/">Employee Manager</a>
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <a class="nav-link active" href="/">Employees</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/dashboard">Dashboard</a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="container py-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Employees</h2>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-bs-toggle="modal"
+          data-bs-target="#addModal"
+        >
+          + Add Employee
+        </button>
+      </div>
+
+      {% for m in messages %}
+      <div
+        class="alert alert-{{ m.category }} alert-dismissible fade show"
+        role="alert"
+      >
+        {{ m.text }}
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="alert"
+        ></button>
+      </div>
+      {% endfor %}
+
+      <form method="get" action="/" class="row g-2 mb-3">
+        <div class="col-md-6">
+          <input
+            type="text"
+            name="search"
+            class="form-control"
+            placeholder="Search by name, email, phone or position"
+            value="{{ search }}"
+          />
+        </div>
+        <div class="col-md-4">
+          <select name="department" class="form-select">
+            <option value="">All Departments</option>
+            {% for d in departments %} {% if d.selected %}
+            <option value="{{ d.name }}" selected>{{ d.name }}</option>
+            {% else %}
+            <option value="{{ d.name }}">{{ d.name }}</option>
+            {% endif %} {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-secondary w-100">Filter</button>
+          <a href="/" class="btn btn-outline-secondary w-100">Reset</a>
+        </div>
+      </form>
+
+      <p class="text-muted">Total records: {{ total }}</p>
+
+      <div class="card shadow-sm">
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Department</th>
+                <th>Position</th>
+                <th>Salary</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in employees %}
+              <tr>
+                <td>{{ e.id }}</td>
+                <td>{{ e.name }}</td>
+                <td>{{ e.email }}</td>
+                <td>{{ e.phone }}</td>
+                <td>{{ e.department }}</td>
+                <td>{{ e.position }}</td>
+                <td>{{ e.salary_text }}</td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning edit-btn"
+                    data-id="{{ e.id }}"
+                    data-name="{{ e.name }}"
+                    data-email="{{ e.email }}"
+                    data-phone="{{ e.phone }}"
+                    data-department="{{ e.department }}"
+                    data-position="{{ e.position }}"
+                    data-salary="{{ e.salary }}"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger delete-btn"
+                    data-id="{{ e.id }}"
+                    data-name="{{ e.name }}"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">
+                  No employees found.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if show_pagination %}
+      <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+          {% if has_prev %}
+          <li class="page-item">
+            <a class="page-link" href="{{ prev_url }}">Previous</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled">
+            <span class="page-link">Previous</span>
+          </li>
+          {% endif %} {% for p in pages %} {% if p.active %}
+          <li class="page-item active">
+            <a class="page-link" href="{{ p.url }}">{{ p.number }}</a>
+          </li>
+          {% else %}
+          <li class="page-item">
+            <a class="page-link" href="{{ p.url }}">{{ p.number }}</a>
+          </li>
+          {% endif %} {% endfor %} {% if has_next %}
+          <li class="page-item">
+            <a class="page-link" href="{{ next_url }}">Next</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled">
+            <span class="page-link">Next</span>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+
+    <!-- Add Modal -->
+    <div class="modal fade" id="addModal" tabindex="-1">
+      <div class="modal-dialog">
+        <form method="post" action="/add" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Add Employee</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Name</label>
+              <input type="text" name="name" class="form-control" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              <input type="email" name="email" class="form-control" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Phone</label>
+              <input type="text" name="phone" class="form-control" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Department</label>
+              <input
+                type="text"
+                name="department"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Position</label>
+              <input
+                type="text"
+                name="position"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Salary</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                name="salary"
+                class="form-control"
+                value="0"
+                required
+              />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Modal (shared) -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+      <div class="modal-dialog">
+        <form method="post" action="" id="editForm" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Edit Employee</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Name</label>
+              <input
+                type="text"
+                name="name"
+                id="edit-name"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              <input
+                type="email"
+                name="email"
+                id="edit-email"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Phone</label>
+              <input
+                type="text"
+                name="phone"
+                id="edit-phone"
+                class="form-control"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Department</label>
+              <input
+                type="text"
+                name="department"
+                id="edit-department"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Position</label>
+              <input
+                type="text"
+                name="position"
+                id="edit-position"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Salary</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                name="salary"
+                id="edit-salary"
+                class="form-control"
+                required
+              />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Modal (shared) -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+      <div class="modal-dialog">
+        <form method="post" action="" id="deleteForm" class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Confirm Delete</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            Are you sure you want to delete <strong id="delete-name"></strong>?
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-danger">Delete</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      var editModal = new bootstrap.Modal(document.getElementById("editModal"));
+      var deleteModal = new bootstrap.Modal(
+        document.getElementById("deleteModal"),
+      );
+
+      document.querySelectorAll(".edit-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("editForm").action =
+            "/edit/" + btn.dataset.id;
+          document.getElementById("edit-name").value = btn.dataset.name;
+          document.getElementById("edit-email").value = btn.dataset.email;
+          document.getElementById("edit-phone").value = btn.dataset.phone;
+          document.getElementById("edit-department").value =
+            btn.dataset.department;
+          document.getElementById("edit-position").value = btn.dataset.position;
+          document.getElementById("edit-salary").value = btn.dataset.salary;
+          editModal.show();
+        });
+      });
+
+      document.querySelectorAll(".delete-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("deleteForm").action =
+            "/delete/" + btn.dataset.id;
+          document.getElementById("delete-name").textContent = btn.dataset.name;
+          deleteModal.show();
+        });
+      });
+    </script>
+  </body>
+</html>
